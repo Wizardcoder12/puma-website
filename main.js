@@ -123,21 +123,61 @@ class PumaExperience {
 
     async preloadImages() {
         const promises = [];
+        let loadedCount = 0;
+        const percentageText = document.querySelector('.preloader-percentage');
+        const progressBar = document.querySelector('.preloader-bar');
+
         for (let i = 1; i <= this.frameCount; i++) {
             promises.push(new Promise((resolve) => {
                 const img = new Image();
                 img.src = this.currentFrame(i);
                 img.onload = () => {
                     this.images[i] = img;
+                    loadedCount++;
+
+                    // Update progress UI
+                    const progress = Math.round((loadedCount / this.frameCount) * 100);
+                    if (percentageText) percentageText.innerText = progress.toString().padStart(2, '0');
+                    if (progressBar) progressBar.style.width = `${progress}%`;
+
                     resolve();
                 };
                 img.onerror = () => {
-                    console.warn(`Failed to load image: ${img.src}`);
+                    loadedCount++;
                     resolve();
                 };
             }));
         }
         await Promise.all(promises);
+
+        // Fade out preloader when all images are ready
+        this.revealSite();
+    }
+
+    revealSite() {
+        const tl = gsap.timeline();
+
+        tl.to(".preloader-content", {
+            opacity: 0,
+            y: -20,
+            duration: 0.5,
+            ease: "power2.in"
+        })
+            .to(".preloader", {
+                yPercent: -100,
+                duration: 0.8,
+                ease: "expo.inOut"
+            }, "+=0.2")
+            .from(".hero-experience", {
+                scale: 1.1,
+                duration: 1.5,
+                ease: "power2.out"
+            }, "-=0.5")
+            .from(".scroll-hint", {
+                opacity: 0,
+                y: 20,
+                duration: 1
+            }, "-=1");
     }
 
     initScrollTrigger() {
